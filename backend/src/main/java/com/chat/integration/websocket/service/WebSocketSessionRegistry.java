@@ -9,10 +9,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.TaskScheduler;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.CloseStatus;
-import org.springframework.web.socket.PingMessage;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.handler.ConcurrentWebSocketSessionDecorator;
@@ -153,26 +151,6 @@ public class WebSocketSessionRegistry implements UserPresence {
     public synchronized void runIfOffline(UUID userId, Runnable action) {
         if (!connectionIdsByUser.containsKey(userId)) {
             action.run();
-        }
-    }
-
-    // Định kỳ gửi Ping lên FE để phát hiện connection đã chết.
-    @Scheduled(fixedDelayString = "${app.websocket.heartbeat-interval:30000}")
-    public void heartbeat() {
-        List<Connection> snapshot;
-        synchronized (this) {
-            snapshot = List.copyOf(connections.values());
-        }
-        snapshot.forEach(this::ping);
-    }
-
-    // Gửi một Ping frame lên FE; gửi thất bại thì đóng connection.
-    private void ping(Connection connection) {
-        try {
-            PingMessage ping = new PingMessage();
-            connection.session.sendMessage(ping);
-        } catch (IOException | IllegalStateException exception) {
-            closeConnection(connection.session.getId(), CloseStatus.SESSION_NOT_RELIABLE);
         }
     }
 
